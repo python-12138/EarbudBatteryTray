@@ -45,6 +45,14 @@ dotnet run --project .\EarbudBatteryTray\EarbudBatteryTray.csproj -c Release
 dotnet run --project .\EarbudBatteryTray\EarbudBatteryTray.csproj -- --probe
 ```
 
+生成结构化诊断报告：
+
+```powershell
+dotnet run --project .\EarbudBatteryTray\EarbudBatteryTray.csproj -- --probe --json
+```
+
+探测模式会在程序目录生成 `probe.txt`；使用 `--json` 时还会生成按数据来源分组的 `probe.json`，适合提交 Issue 时附带。
+
 ## 项目结构
 
 - `Diagnostics`：诊断和探测功能

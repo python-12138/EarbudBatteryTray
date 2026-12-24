@@ -24,7 +24,7 @@ namespace EarbudBatteryTray
 
             if (e.Args.Length > 0 && e.Args[0] == "--probe")
             {
-                await Probe.RunAsync();
+                await Probe.RunAsync(Array.Exists(e.Args, arg => string.Equals(arg, "--json", StringComparison.OrdinalIgnoreCase)));
                 Shutdown();
                 return;
             }

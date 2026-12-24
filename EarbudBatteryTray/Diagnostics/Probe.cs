@@ -2,10 +2,13 @@
 // Generator: CC
 // Date: 2026-12-22
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using EarbudBatteryTray.Sources;
 
@@ -13,80 +16,54 @@ namespace EarbudBatteryTray.Diagnostics
 {
     internal static class Probe
     {
-        public static async Task RunAsync()
+        private sealed record ProbeSection(string Name, IReadOnlyList<string> Lines, string? Error = null);
+
+        private sealed record ProbeReport(DateTime GeneratedAt, int ProcessId, string? Executable, IReadOnlyList<ProbeSection> Sections);
+
+        public static async Task RunAsync(bool json = false)
         {
-            var sb = new StringBuilder();
-            sb.AppendLine($"probe at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            sb.AppendLine($"pid={Environment.ProcessId} exe={Environment.ProcessPath}");
+            var sections = new List<ProbeSection>();
 
-            sb.AppendLine("== A. Battery 类设备 (SetupAPI + IOCTL) ==");
-            var batt = BatteryClassSource.Scan();
-            if (batt.Count == 0) sb.AppendLine("  (无)");
-            foreach (var b in batt) sb.AppendLine("  " + b);
-
-            sb.AppendLine("== B. 已配对蓝牙类设备 (SetupAPI 名称) ==");
-            var names = BtNames.List();
-            if (names.Count == 0) sb.AppendLine("  (无)");
-            foreach (var n in names) sb.AppendLine("  " + n);
-
-            sb.AppendLine("== C. BLE GATT Battery Service 扫描 ==");
             try
             {
-                foreach (var line in await BleSource.ProbeAllAsync())
-                    sb.AppendLine("  " + line);
+                var lines = BatteryClassSource.Scan();
+                sections.Add(CreateSection("A. Battery 类设备 (SetupAPI + IOCTL)", lines.Select(line => line.ToString())));
             }
-            catch (Exception e)
-            {
-                sb.AppendLine("  BLE扫描异常: " + e.Message);
-            }
+            catch (Exception e) { sections.Add(new ProbeSection("A. Battery 类设备 (SetupAPI + IOCTL)", Array.Empty<string>(), e.Message)); }
 
-            sb.AppendLine("== D. 罗技 HID++ (VID_046D USB) ==");
             try
             {
-                foreach (var line in HidPlusPlusSource.ProbeLines())
-                    sb.AppendLine("  " + line);
+                var lines = BtNames.List();
+                sections.Add(CreateSection("B. 已配对蓝牙类设备 (SetupAPI 名称)", lines));
             }
-            catch (Exception e)
-            {
-                sb.AppendLine("  HID探测异常: " + e.Message);
-            }
+            catch (Exception e) { sections.Add(new ProbeSection("B. 已配对蓝牙类设备 (SetupAPI 名称)", Array.Empty<string>(), e.Message)); }
 
-            sb.AppendLine("== E. 厂商 2.4G HID 协议 (CompX/ATK/Evision/page) ==");
-            try
-            {
-                foreach (var line in VendorHidSource.ProbeLines())
-                    sb.AppendLine("  " + line);
-            }
-            catch (Exception e)
-            {
-                sb.AppendLine("  厂商协议探测异常: " + e.Message);
-            }
+            sections.Add(await RunAsync("C. BLE GATT Battery Service 扫描", () => BleSource.ProbeAllAsync()));
+            sections.Add(Run("D. 罗技 HID++ (VID_046D USB)", () => HidPlusPlusSource.ProbeLines()));
+            sections.Add(Run("E. 厂商 2.4G HID 协议 (CompX/ATK/Evision/page)", () => VendorHidSource.ProbeLines()));
+            sections.Add(Run("F. 蓝牙设备属性电池 (系统已解析)", () => BtBatterySource.ProbeLines()));
+            sections.Add(Run("G. XInput 手柄", () => XInputSource.ProbeLines()));
 
-            sb.AppendLine("== F. 蓝牙设备属性电池 (系统已解析) ==");
-            try
-            {
-                foreach (var line in BtBatterySource.ProbeLines())
-                    sb.AppendLine("  " + line);
-            }
-            catch (Exception e)
-            {
-                sb.AppendLine("  蓝牙属性探测异常: " + e.Message);
-            }
-
-            sb.AppendLine("== G. XInput 手柄 ==");
-            try
-            {
-                foreach (var line in XInputSource.ProbeLines())
-                    sb.AppendLine("  " + line);
-            }
-            catch (Exception e)
-            {
-                sb.AppendLine("  XInput探测异常: " + e.Message);
-            }
-
+            var report = new ProbeReport(DateTime.Now, Environment.ProcessId, Environment.ProcessPath, sections);
             string exeDir = Path.GetDirectoryName(Environment.ProcessPath ?? AppContext.BaseDirectory) ?? AppContext.BaseDirectory;
-            var path = Path.Combine(exeDir, "probe.txt");
-            try { File.WriteAllText(path, sb.ToString(), Encoding.UTF8); } catch { }
+            string textPath = Path.Combine(exeDir, "probe.txt");
+            string jsonPath = Path.Combine(exeDir, "probe.json");
+            string text = FormatText(report);
+            try { File.WriteAllText(textPath, text, Encoding.UTF8); } catch { }
+
+            string output;
+            string outputPath;
+            if (json)
+            {
+                output = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
+                outputPath = jsonPath;
+                try { File.WriteAllText(jsonPath, output, Encoding.UTF8); } catch { }
+            }
+            else
+            {
+                output = text;
+                outputPath = textPath;
+            }
 
             if (AttachConsole(ATTACH_PARENT_PROCESS))
             {
@@ -94,11 +71,43 @@ namespace EarbudBatteryTray.Diagnostics
                 {
                     using var stdout = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
                     Console.SetOut(stdout);
-                    Console.Out.Write(sb.ToString());
+                    Console.Out.Write(output);
                 }
                 catch { }
             }
-            Console.Error.WriteLine("probe written to " + path);
+            Console.Error.WriteLine("probe written to " + outputPath);
+        }
+
+        private static ProbeSection CreateSection(string name, IEnumerable<string> lines)
+        {
+            var list = lines.ToList();
+            return new(name, list.Count == 0 ? new[] { "(无)" } : list);
+        }
+
+        private static ProbeSection Run(string name, Func<List<string>> probe)
+        {
+            try { return CreateSection(name, probe()); }
+            catch (Exception e) { return new ProbeSection(name, Array.Empty<string>(), e.Message); }
+        }
+
+        private static async Task<ProbeSection> RunAsync(string name, Func<Task<List<string>>> probe)
+        {
+            try { return CreateSection(name, await probe()); }
+            catch (Exception e) { return new ProbeSection(name, Array.Empty<string>(), e.Message); }
+        }
+
+        private static string FormatText(ProbeReport report)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"probe at {report.GeneratedAt:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"pid={report.ProcessId} exe={report.Executable}");
+            foreach (var section in report.Sections)
+            {
+                sb.AppendLine("== " + section.Name + " ==");
+                foreach (var line in section.Lines) sb.AppendLine("  " + line);
+                if (section.Error is not null) sb.AppendLine("  异常: " + section.Error);
+            }
+            return sb.ToString();
         }
 
         private const uint ATTACH_PARENT_PROCESS = 0xFFFFFFFF;
