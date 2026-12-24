@@ -62,6 +62,11 @@ dotnet run --project .\EarbudBatteryTray\EarbudBatteryTray.csproj -- --probe --j
 - `Persistence`：配置、缓存和设备名称持久化
 - `Infrastructure`：Windows 系统基础设施和日志
 
+## 文档
+
+- [设备兼容性](COMPATIBILITY.md)
+- [贡献指南](CONTRIBUTING.md)
+
 ## 开源协议
 
 本项目使用 [MIT License](LICENSE) 发布。第三方依赖仍受其各自许可证约束。
