@@ -1,0 +1,11 @@
+BUILD (external machine)
+=========================
+Requires .NET 10 SDK (Windows Desktop workload; TFM net10.0-windows10.0.19041.0).
+NuGet needs internet access for HandyControl 3.5.1.
+
+  cd EarbudBatteryTray
+  dotnet build -c Release
+  dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+
+Single-file exe lands in bin\Release
+et10.0-windows10.0.19041.0\win-x64\publishRun "EarbudBatteryTray.exe --probe" to write probe.txt (diagnostics report).
