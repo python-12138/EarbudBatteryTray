@@ -59,8 +59,15 @@ jobs:
           Compress-Archive -Path .\artifacts\publish\* -DestinationPath $zip
           (Get-FileHash $zip -Algorithm SHA256).Hash + "  " + (Split-Path $zip -Leaf) | Set-Content "$zip.sha256"
 
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          iscc "/DMyAppVersion=$version" .\Installer\EarbudBatteryTray.iss
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: gh release create "${{ github.ref_name }}" .\artifacts\*.zip .\artifacts\*.sha256 --generate-notes --title "${{ github.ref_name }}"
+        run: gh release create "${{ github.ref_name }}" .\artifacts\*.zip .\artifacts\*.sha256 .\artifacts\*.exe --generate-notes --title "${{ github.ref_name }}"
