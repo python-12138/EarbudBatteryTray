@@ -40,6 +40,17 @@ public sealed class BatteryMonitorTests
     }
 
     [Fact]
+    public async Task PollAsync_UsesConfiguredLowBatteryThreshold()
+    {
+        var source = new FakeSource("BLE", new Reading("Headset", null, 25, "BLE"));
+        var monitor = new BatteryMonitor(new[] { source }, new FakeCache());
+
+        BatterySnapshot snapshot = await monitor.PollAsync("", 25);
+
+        Assert.True(snapshot.AnyLow);
+    }
+
+    [Fact]
     public async Task PollAsync_MergesStaleReadingsBeforeBuildingSnapshot()
     {
         var cache = new FakeCache

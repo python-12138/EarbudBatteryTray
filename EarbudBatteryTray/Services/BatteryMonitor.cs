@@ -26,7 +26,7 @@ namespace EarbudBatteryTray.Services
             _cache = cache;
         }
 
-        public async Task<BatterySnapshot> PollAsync(string keyword, CancellationToken ct = default)
+        public async Task<BatterySnapshot> PollAsync(string keyword, int lowBatteryThreshold = 20, CancellationToken ct = default)
         {
             var results = await Task.WhenAll(_sources.Select(s => ReadSourceAsync(s, keyword, ct))).ConfigureAwait(false);
 
@@ -60,7 +60,7 @@ namespace EarbudBatteryTray.Services
             foreach (var r in readings)
             {
                 if (!r.Stale && mainPct < 0) { mainPct = r.Percent; mainCharging = r.Charging; }
-                if (!r.Stale && r.Percent >= 0 && r.Percent <= 20) anyLow = true;
+                if (!r.Stale && r.Percent >= 0 && r.Percent <= lowBatteryThreshold) anyLow = true;
             }
 
             string src = summary.Count > 0 ? string.Join(" + ", summary) : "无数据";

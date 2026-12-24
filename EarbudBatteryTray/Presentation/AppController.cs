@@ -118,7 +118,7 @@ namespace EarbudBatteryTray.Presentation
             _busy = true;
             try
             {
-                var snap = await _monitor.PollAsync(_cfg.Keyword);
+                var snap = await _monitor.PollAsync(_cfg.Keyword, _cfg.LowBatteryThreshold);
                 ApplySnapshot(snap);
             }
             catch (Exception ex)
@@ -160,9 +160,13 @@ namespace EarbudBatteryTray.Presentation
             if (snap.FailedSources.Count > 0)
                 AppLog.Write("battery sources unavailable: " + string.Join(", ", snap.FailedSources));
 
-            if (snap.AnyLow && !_wasLow)
+            if (snap.AnyLow && !_wasLow && _cfg.LowBatteryNotification)
             {
-                try { HandyControl.Controls.Growl.Warning("外设电量偏低：" + Truncate(text.Replace('\n', '；'), 60)); } catch { }
+                try
+                {
+                    _icon.ShowBalloonTip(5000, "外设电量偏低", Truncate(text.Replace('\n', '；'), 200), WF.ToolTipIcon.Warning);
+                }
+                catch { }
             }
             _wasLow = snap.AnyLow;
         }

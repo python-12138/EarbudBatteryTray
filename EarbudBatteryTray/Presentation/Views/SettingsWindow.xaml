@@ -16,6 +16,14 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="12"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="16"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="10"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="10"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="16"/>
@@ -33,10 +41,17 @@
         <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Content="任务栏图标直接显示电量数字（否则显示电池形状）"
                   IsChecked="{Binding ShowNumber}"/>
 
-        <CheckBox Grid.Row="6" Grid.ColumnSpan="2" Content="开机自动启动"
+        <TextBlock Grid.Row="6" Text="低电量阈值(%)" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="6" Grid.Column="1" Margin="10,0,0,0"
+                 Text="{Binding LowBatteryThreshold, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <CheckBox Grid.Row="8" Grid.ColumnSpan="2" Content="启用低电量通知"
+                  IsChecked="{Binding LowBatteryNotification}"/>
+
+        <CheckBox Grid.Row="10" Grid.ColumnSpan="2" Content="开机自动启动"
                   IsChecked="{Binding AutoStart}"/>
 
-        <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="12" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="保存" Width="76" Style="{DynamicResource ButtonPrimary}" Command="{Binding SaveCommand}"/>
             <Button Content="关闭" Width="76" Margin="8,0,0,0" Command="{Binding CloseCommand}"/>
         </StackPanel>

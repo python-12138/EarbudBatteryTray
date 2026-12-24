@@ -18,6 +18,8 @@ namespace EarbudBatteryTray.Presentation.ViewModels
             Keyword = controller.Config.Keyword;
             PollSeconds = controller.Config.PollSeconds.ToString();
             ShowNumber = controller.Config.ShowNumber;
+            LowBatteryThreshold = controller.Config.LowBatteryThreshold.ToString();
+            LowBatteryNotification = controller.Config.LowBatteryNotification;
             AutoStart = controller.AutoStartOn;
             SaveCommand = new RelayCommand(Save);
             CloseCommand = new RelayCommand(() => CloseRequested?.Invoke());
@@ -33,6 +35,12 @@ namespace EarbudBatteryTray.Presentation.ViewModels
         public partial bool ShowNumber { get; set; }
 
         [ObservableProperty]
+        public partial string LowBatteryThreshold { get; set; }
+
+        [ObservableProperty]
+        public partial bool LowBatteryNotification { get; set; }
+
+        [ObservableProperty]
         public partial bool AutoStart { get; set; }
 
         public event Action? CloseRequested;
@@ -44,7 +52,10 @@ namespace EarbudBatteryTray.Presentation.ViewModels
         {
             if (!int.TryParse(PollSeconds.Trim(), out int poll) || poll < 10) poll = 60;
             PollSeconds = poll.ToString();
-            _controller.SaveSettings(new SettingsModel(Keyword.Trim(), poll, ShowNumber));
+            if (!int.TryParse(LowBatteryThreshold.Trim(), out int threshold) || threshold < 0 || threshold > 100)
+                threshold = 20;
+            LowBatteryThreshold = threshold.ToString();
+            _controller.SaveSettings(new SettingsModel(Keyword.Trim(), poll, ShowNumber, threshold, LowBatteryNotification));
             _controller.SetAutoStart(AutoStart);
             CloseRequested?.Invoke();
         }
