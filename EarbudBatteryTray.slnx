@@ -6,4 +6,5 @@
   <Project Path="EarbudBatteryTray/EarbudBatteryTray.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
+  <Project Path="EarbudBatteryTray.Tests/EarbudBatteryTray.Tests.csproj" />
 </Solution>
