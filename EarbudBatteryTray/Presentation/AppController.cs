@@ -157,6 +157,9 @@ namespace EarbudBatteryTray.Presentation
 
             _window?.ViewModel.ApplySnapshot(snap);
 
+            if (snap.FailedSources.Count > 0)
+                AppLog.Write("battery sources unavailable: " + string.Join(", ", snap.FailedSources));
+
             if (snap.AnyLow && !_wasLow)
             {
                 try { HandyControl.Controls.Growl.Warning("外设电量偏低：" + Truncate(text.Replace('\n', '；'), 60)); } catch { }

@@ -12,5 +12,6 @@ namespace EarbudBatteryTray.Models
         int MainPercent,
         bool MainCharging,
         bool AnyLow,
-        DateTime When);
+        DateTime When,
+        IReadOnlyList<string> FailedSources);
 }

@@ -28,13 +28,21 @@ namespace EarbudBatteryTray.Services
 
         public async Task<BatterySnapshot> PollAsync(string keyword, CancellationToken ct = default)
         {
-            var results = await Task.WhenAll(_sources.Select(s => s.ReadAsync(keyword, ct))).ConfigureAwait(false);
+            var results = await Task.WhenAll(_sources.Select(s => ReadSourceAsync(s, keyword, ct))).ConfigureAwait(false);
 
             var readings = new List<Reading>();
             var summary = new List<string>();
+            var failures = new List<string>();
             for (int i = 0; i < _sources.Count; i++)
             {
-                var list = results[i];
+                var result = results[i];
+                if (result.Error is not null)
+                {
+                    failures.Add(_sources[i].DisplayName);
+                    continue;
+                }
+
+                var list = result.Readings!;
                 if (list.Count > 0) summary.Add(_sources[i].DisplayName);
                 foreach (var r in list)
                 {
@@ -56,7 +64,25 @@ namespace EarbudBatteryTray.Services
             }
 
             string src = summary.Count > 0 ? string.Join(" + ", summary) : "无数据";
-            return new BatterySnapshot(readings, src, mainPct, mainCharging, anyLow, DateTime.Now);
+            return new BatterySnapshot(readings, src, mainPct, mainCharging, anyLow, DateTime.Now, failures);
         }
+
+        private static async Task<SourceResult> ReadSourceAsync(IBatterySource source, string keyword, CancellationToken ct)
+        {
+            try
+            {
+                return new SourceResult(await source.ReadAsync(keyword, ct).ConfigureAwait(false), null);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return new SourceResult(null, ex);
+            }
+        }
+
+        private sealed record SourceResult(IReadOnlyList<Reading>? Readings, Exception? Error);
     }
 }

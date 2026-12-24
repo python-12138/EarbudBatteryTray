@@ -62,6 +62,20 @@ public sealed class BatteryMonitorTests
         Assert.False(snapshot.AnyLow);
     }
 
+    [Fact]
+    public async Task PollAsync_ContinuesWhenOneSourceFails()
+    {
+        var working = new FakeSource("BLE", new Reading("Headset", null, 74, "BLE"));
+        var failing = new ThrowingSource("HID");
+        var monitor = new BatteryMonitor(new IBatterySource[] { failing, working }, new FakeCache());
+
+        BatterySnapshot snapshot = await monitor.PollAsync("");
+
+        var reading = Assert.Single(snapshot.Readings);
+        Assert.Equal("Headset", reading.Name);
+        Assert.Equal(new[] { "HID" }, snapshot.FailedSources);
+    }
+
     private sealed class FakeSource : IBatterySource
     {
         private readonly IReadOnlyList<Reading> _readings;
@@ -87,5 +101,15 @@ public sealed class BatteryMonitorTests
         public void SaveFresh(IReadOnlyList<Reading> readings)
         {
         }
+    }
+
+    private sealed class ThrowingSource : IBatterySource
+    {
+        public ThrowingSource(string displayName) => DisplayName = displayName;
+
+        public string DisplayName { get; }
+
+        public Task<IReadOnlyList<Reading>> ReadAsync(string keyword, CancellationToken ct = default)
+            => throw new InvalidOperationException("simulated source failure");
     }
 }
