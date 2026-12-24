@@ -1,0 +1,66 @@
+name: CI and Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore .\EarbudBatteryTray.slnx
+
+      - name: Build
+        run: dotnet build .\EarbudBatteryTray.slnx -c Release --no-restore -p:Platform=x64
+
+      - name: Test
+        run: dotnet test .\EarbudBatteryTray.Tests\EarbudBatteryTray.Tests.csproj -c Release --no-build
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish self-contained application
+        run: >-
+          dotnet publish .\EarbudBatteryTray\EarbudBatteryTray.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o .\artifacts\publish
+
+      - name: Package release
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}"
+          $zip = ".\artifacts\EarbudBatteryTray-$version-win-x64.zip"
+          Compress-Archive -Path .\artifacts\publish\* -DestinationPath $zip
+          (Get-FileHash $zip -Algorithm SHA256).Hash + "  " + (Split-Path $zip -Leaf) | Set-Content "$zip.sha256"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create "${{ github.ref_name }}" .\artifacts\*.zip .\artifacts\*.sha256 --generate-notes --title "${{ github.ref_name }}"
