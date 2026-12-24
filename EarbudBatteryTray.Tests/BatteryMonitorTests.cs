@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using EarbudBatteryTray.Models;
 using EarbudBatteryTray.Persistence;
 using EarbudBatteryTray.Services;
 using EarbudBatteryTray.Sources;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace EarbudBatteryTray.Tests;
@@ -48,6 +50,41 @@ public sealed class BatteryMonitorTests
         BatterySnapshot snapshot = await monitor.PollAsync("", 25);
 
         Assert.True(snapshot.AnyLow);
+    }
+
+    [Fact]
+    public async Task PollAsync_AppendsFreshReadingsToHistory()
+    {
+        var history = new FakeHistory();
+        var monitor = new BatteryMonitor(
+            new[] { new FakeSource("BLE", new Reading("Headset", null, 73, "BLE")) },
+            new FakeCache(), history);
+
+        await monitor.PollAsync("");
+
+        var reading = Assert.Single(history.Readings);
+        Assert.Equal("Headset", reading.Name);
+        Assert.Equal(73, reading.Percent);
+    }
+
+    [Fact]
+    public void SqliteReadingHistory_AppendsAndQueriesFreshReading()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"earbud-history-{Guid.NewGuid():N}.db");
+        try
+        {
+            var history = new SqliteReadingHistory(path);
+            history.Append(new[] { new Reading("Headset", null, 73, "BLE", false, true) }, DateTime.Now);
+
+            var point = Assert.Single(history.Query("Headset", DateTime.Now.AddMinutes(-1)));
+            Assert.Equal(73, point.Percent);
+            Assert.True(point.Charging);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
     }
 
     [Fact]
@@ -122,5 +159,16 @@ public sealed class BatteryMonitorTests
 
         public Task<IReadOnlyList<Reading>> ReadAsync(string keyword, CancellationToken ct = default)
             => throw new InvalidOperationException("simulated source failure");
+    }
+
+    private sealed class FakeHistory : IReadingHistory
+    {
+        public List<Reading> Readings { get; } = new();
+
+        public void Append(IReadOnlyList<Reading> readings, System.DateTime when)
+            => Readings.AddRange(readings);
+
+        public IReadOnlyList<HistoryPoint> Query(string deviceName, System.DateTime since)
+            => Array.Empty<HistoryPoint>();
     }
 }

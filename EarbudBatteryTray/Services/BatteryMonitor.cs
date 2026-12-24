@@ -19,11 +19,13 @@ namespace EarbudBatteryTray.Services
     {
         private readonly IReadOnlyList<IBatterySource> _sources;
         private readonly IReadingCache _cache;
+        private readonly IReadingHistory? _history;
 
-        public BatteryMonitor(IReadOnlyList<IBatterySource> sources, IReadingCache cache)
+        public BatteryMonitor(IReadOnlyList<IBatterySource> sources, IReadingCache cache, IReadingHistory? history = null)
         {
             _sources = sources;
             _cache = cache;
+            _history = history;
         }
 
         public async Task<BatterySnapshot> PollAsync(string keyword, int lowBatteryThreshold = 20, CancellationToken ct = default)
@@ -53,6 +55,7 @@ namespace EarbudBatteryTray.Services
 
             _cache.MergeStale(readings);
             _cache.SaveFresh(readings);
+            _history?.Append(readings, DateTime.Now);
 
             int mainPct = -1;
             bool mainCharging = false;

@@ -34,6 +34,7 @@ namespace EarbudBatteryTray
                 var config = Config.Load();
                 var cache = new ReadingCache();
                 var renames = new RenameStore();
+                var history = new SqliteReadingHistory();
                 var sources = new IBatterySource[]
                 {
                     new BleSource(),
@@ -43,7 +44,7 @@ namespace EarbudBatteryTray
                     new BtBatterySource(),
                     new XInputSource(),
                 };
-                var monitor = new BatteryMonitor(sources, cache);
+                var monitor = new BatteryMonitor(sources, cache, history);
                 _controller = new AppController(config, monitor, renames);
                 AppLog.Write("AppController created");
             }
