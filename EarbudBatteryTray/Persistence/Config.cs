@@ -12,7 +12,7 @@ namespace EarbudBatteryTray.Persistence
         public string Keyword { get; set; } = "";
         public int PollSeconds { get; set; } = 60;
         public bool ShowNumber { get; set; } = true;
-        public int LowBatteryThreshold { get; set; } = 20;
+        public int LowBatteryThreshold { get; set; } = 50;
         public bool LowBatteryNotification { get; set; } = true;
 
         private static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EarbudBatteryTray");

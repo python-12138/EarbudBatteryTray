@@ -53,7 +53,7 @@ namespace EarbudBatteryTray.Presentation.ViewModels
             if (!int.TryParse(PollSeconds.Trim(), out int poll) || poll < 10) poll = 60;
             PollSeconds = poll.ToString();
             if (!int.TryParse(LowBatteryThreshold.Trim(), out int threshold) || threshold < 0 || threshold > 100)
-                threshold = 20;
+                threshold = 50;
             LowBatteryThreshold = threshold.ToString();
             _controller.SaveSettings(new SettingsModel(Keyword.Trim(), poll, ShowNumber, threshold, LowBatteryNotification));
             _controller.SetAutoStart(AutoStart);

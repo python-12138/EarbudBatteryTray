@@ -92,6 +92,8 @@ namespace EarbudBatteryTray.Presentation
             _cfg.Keyword = model.Keyword;
             _cfg.PollSeconds = model.PollSeconds;
             _cfg.ShowNumber = model.ShowNumber;
+            _cfg.LowBatteryThreshold = Math.Clamp(model.LowBatteryThreshold, 0, 100);
+            _cfg.LowBatteryNotification = model.LowBatteryNotification;
             _cfg.Save();
             _timer.Interval = TimeSpan.FromSeconds(Math.Max(10, model.PollSeconds));
             _first = true; // force icon repaint even if readings are unchanged
