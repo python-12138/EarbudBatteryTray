@@ -75,7 +75,6 @@ namespace EarbudBatteryTray.Presentation
             _timer.Tick += (_, _) => _ = RefreshNowAsync();
             _timer.Start();
 
-            ShowMain();
             _ = RefreshNowAsync();
         }
 
