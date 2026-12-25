@@ -91,6 +91,14 @@
                                             <TextBlock Text="{Binding ChargingText}" FontSize="11" Foreground="Gray" HorizontalAlignment="Center" />
                                             <TextBlock Text="{Binding Source}" FontSize="11" Foreground="Gray" HorizontalAlignment="Center" />
                                             <TextBlock Text="{Binding UpdatedText}" FontSize="11" Foreground="Gray" HorizontalAlignment="Center" />
+                                            <TextBlock Text="{Binding ThresholdText}" FontSize="10" Foreground="Gray" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,3,0,0">
+                                                <TextBox Width="42" Height="22" Text="{Binding DeviceThresholdText, UpdateSourceTrigger=PropertyChanged}"
+                                                         ToolTip="留空则使用通用阈值" />
+                                                <Button Content="保存" FontSize="10" Padding="4,1" Margin="4,0,0,0"
+                                                        Command="{Binding DataContext.SaveDeviceThresholdCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                 </Grid>

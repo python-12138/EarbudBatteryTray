@@ -78,6 +78,16 @@ namespace EarbudBatteryTray.Presentation
             _ = RefreshNowAsync();
         }
 
+        public void SetDeviceLowBatteryThreshold(string deviceKey, int? threshold)
+        {
+            if (threshold is >= 0 and <= 100)
+                _cfg.DeviceLowBatteryThresholds[deviceKey] = threshold.Value;
+            else
+                _cfg.DeviceLowBatteryThresholds.Remove(deviceKey);
+            _cfg.Save();
+            _ = RefreshNowAsync();
+        }
+
         public Config Config => _cfg;
         public bool AutoStartOn => AutoStartRegistry.IsEnabled();
 
@@ -161,7 +171,19 @@ namespace EarbudBatteryTray.Presentation
             if (snap.FailedSources.Count > 0)
                 AppLog.Write("battery sources unavailable: " + string.Join(", ", snap.FailedSources));
 
-            if (snap.AnyLow && !_wasLow && _cfg.LowBatteryNotification)
+            bool anyDeviceLow = false;
+            foreach (var reading in snap.Readings)
+            {
+                int threshold = _cfg.DeviceLowBatteryThresholds.TryGetValue(reading.Name, out var custom)
+                    ? custom : _cfg.LowBatteryThreshold;
+                if (!reading.Stale && reading.Percent >= 0 && reading.Percent <= threshold)
+                {
+                    anyDeviceLow = true;
+                    break;
+                }
+            }
+
+            if (anyDeviceLow && !_wasLow && _cfg.LowBatteryNotification)
             {
                 try
                 {
@@ -169,7 +191,7 @@ namespace EarbudBatteryTray.Presentation
                 }
                 catch { }
             }
-            _wasLow = snap.AnyLow;
+            _wasLow = anyDeviceLow;
         }
 
         public void ShowMain()

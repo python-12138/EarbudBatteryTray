@@ -25,6 +25,7 @@ namespace EarbudBatteryTray.Presentation.ViewModels
             RefreshCommand = new AsyncRelayCommand(controller.RefreshNowAsync);
             MinimizeCommand = new RelayCommand(controller.HideMain);
             RenameCommand = new RelayCommand<ReadingVm>(Rename);
+            SaveDeviceThresholdCommand = new RelayCommand<ReadingVm>(SaveDeviceThreshold);
         }
 
         public ObservableCollection<ReadingVm> Readings { get; } = new();
@@ -45,6 +46,7 @@ namespace EarbudBatteryTray.Presentation.ViewModels
         public IRelayCommand RefreshCommand { get; }
         public IRelayCommand MinimizeCommand { get; }
         public IRelayCommand<ReadingVm> RenameCommand { get; }
+        public IRelayCommand<ReadingVm> SaveDeviceThresholdCommand { get; }
 
         private void Rename(ReadingVm? vm)
         {
@@ -52,10 +54,24 @@ namespace EarbudBatteryTray.Presentation.ViewModels
             _controller.RenameDevice(vm.DeviceKey, vm.Name);
         }
 
+        private void SaveDeviceThreshold(ReadingVm? vm)
+        {
+            if (vm is null) return;
+            if (string.IsNullOrWhiteSpace(vm.DeviceThresholdText))
+            {
+                _controller.SetDeviceLowBatteryThreshold(vm.DeviceKey, null);
+                return;
+            }
+            if (int.TryParse(vm.DeviceThresholdText.Trim(), out var threshold) && threshold is >= 0 and <= 100)
+                _controller.SetDeviceLowBatteryThreshold(vm.DeviceKey, threshold);
+        }
+
         public void ApplySnapshot(BatterySnapshot snap)
         {
             Readings.Clear();
             foreach (var r in snap.Readings)
+            {
+                var hasCustomThreshold = _controller.Config.DeviceLowBatteryThresholds.TryGetValue(r.Name, out var deviceThreshold);
                 Readings.Add(new ReadingVm
                 {
                     Name = _renames.GetCustomName(r.Name) ?? r.Name,
@@ -63,8 +79,11 @@ namespace EarbudBatteryTray.Presentation.ViewModels
                     Label = r.Label, Pct = r.Percent,
                     Source = r.Source, Stale = r.Stale, Charging = r.Charging,
                     UpdatedAt = snap.When,
-                    LowBatteryThreshold = _controller.Config.LowBatteryThreshold,
+                    LowBatteryThreshold = hasCustomThreshold ? deviceThreshold : _controller.Config.LowBatteryThreshold,
+                    DeviceThresholdText = hasCustomThreshold ? deviceThreshold.ToString() : "",
+                    UsesCustomThreshold = hasCustomThreshold,
                 });
+            }
             EmptyHintVisibility = Readings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             StatusText = snap.FailedSources.Count == 0
                 ? $"{snap.SourceSummary} · {snap.When:HH:mm:ss}"

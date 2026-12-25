@@ -17,7 +17,10 @@ namespace EarbudBatteryTray.Presentation.ViewModels
         public bool Charging { get; init; }
         public DateTime UpdatedAt { get; init; }
         public int LowBatteryThreshold { get; init; }
+        public string DeviceThresholdText { get; set; } = "";
+        public bool UsesCustomThreshold { get; init; }
         public bool Low => Pct >= 0 && Pct <= LowBatteryThreshold && !Stale;
+        public string ThresholdText => UsesCustomThreshold ? $"独立提醒：{LowBatteryThreshold}%" : $"通用提醒：{LowBatteryThreshold}%";
         public string ConnectionText => Stale ? "已断开 / 记忆值" : "已连接";
         public string ChargingText => Charging ? "充电中" : "未充电";
         public string UpdatedText => UpdatedAt == default ? "" : $"更新于 {UpdatedAt:HH:mm:ss}";

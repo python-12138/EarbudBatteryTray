@@ -3,6 +3,7 @@
 // Date: 2026-12-22
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace EarbudBatteryTray.Persistence
@@ -14,6 +15,7 @@ namespace EarbudBatteryTray.Persistence
         public bool ShowNumber { get; set; } = true;
         public int LowBatteryThreshold { get; set; } = 50;
         public bool LowBatteryNotification { get; set; } = true;
+        public Dictionary<string, int> DeviceLowBatteryThresholds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         private static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EarbudBatteryTray");
         public static string ConfigPath => Path.Combine(Dir, "config.json");

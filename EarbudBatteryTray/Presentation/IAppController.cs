@@ -19,6 +19,7 @@ namespace EarbudBatteryTray.Presentation
         Task RefreshNowAsync();
         void SaveSettings(SettingsModel model);
         void RenameDevice(string deviceKey, string currentName);
+        void SetDeviceLowBatteryThreshold(string deviceKey, int? threshold);
         void Exit();
     }
 }
