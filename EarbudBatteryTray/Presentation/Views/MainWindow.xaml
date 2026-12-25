@@ -33,7 +33,7 @@
                 <ItemsControl ItemsSource="{Binding Readings}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -107,7 +107,7 @@
                                                     CommandParameter="{Binding}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,3,0,0">
                                                 <TextBox Width="42" Height="22" Text="{Binding DeviceThresholdText, UpdateSourceTrigger=PropertyChanged}"
-                                                         ToolTip="留空则使用通用阈值" />
+                                                         ToolTip="输入 0-100；留空则使用通用阈值" />
                                                 <Button Content="保存" FontSize="10" Padding="4,1" Margin="4,0,0,0"
                                                         Command="{Binding DataContext.SaveDeviceThresholdCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" />
