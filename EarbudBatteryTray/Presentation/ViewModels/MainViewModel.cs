@@ -38,6 +38,9 @@ namespace EarbudBatteryTray.Presentation.ViewModels
         [ObservableProperty]
         public partial Visibility EmptyHintVisibility { get; set; } = Visibility.Collapsed;
 
+        [ObservableProperty]
+        public partial bool ShowDetails { get; set; }
+
         public IRelayCommand SettingsCommand { get; }
         public IRelayCommand RefreshCommand { get; }
         public IRelayCommand MinimizeCommand { get; }
@@ -58,10 +61,14 @@ namespace EarbudBatteryTray.Presentation.ViewModels
                     Name = _renames.GetCustomName(r.Name) ?? r.Name,
                     DeviceKey = r.Name,
                     Label = r.Label, Pct = r.Percent,
-                    Source = r.Source, Stale = r.Stale,
+                    Source = r.Source, Stale = r.Stale, Charging = r.Charging,
+                    UpdatedAt = snap.When,
+                    LowBatteryThreshold = _controller.Config.LowBatteryThreshold,
                 });
             EmptyHintVisibility = Readings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            StatusText = $"{snap.SourceSummary} · {snap.When:HH:mm:ss}";
+            StatusText = snap.FailedSources.Count == 0
+                ? $"{snap.SourceSummary} · {snap.When:HH:mm:ss}"
+                : $"{snap.SourceSummary} · {snap.FailedSources.Count} 个来源异常 · {snap.When:HH:mm:ss}";
             WindowIcon = IconPaint.BuildWpf(snap.MainPercent, _controller.Config.ShowNumber, snap.MainCharging);
         }
     }
