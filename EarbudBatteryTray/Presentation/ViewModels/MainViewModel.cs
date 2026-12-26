@@ -1,7 +1,9 @@
 // @AI-GEN
 // Generator: CC
 // Date: 2026-12-23
+using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -39,14 +41,33 @@ namespace EarbudBatteryTray.Presentation.ViewModels
         [ObservableProperty]
         public partial Visibility EmptyHintVisibility { get; set; } = Visibility.Collapsed;
 
-        [ObservableProperty]
-        public partial bool ShowDetails { get; set; }
-
         public IRelayCommand SettingsCommand { get; }
         public IRelayCommand RefreshCommand { get; }
         public IRelayCommand MinimizeCommand { get; }
         public IRelayCommand<ReadingVm> RenameCommand { get; }
         public IRelayCommand<ReadingVm> SaveDeviceThresholdCommand { get; }
+
+        public void MoveReading(ReadingVm source, ReadingVm target, bool insertAfter)
+        {
+            int sourceIndex = Readings.IndexOf(source);
+            int targetIndex = Readings.IndexOf(target);
+            if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex) return;
+
+            int destinationIndex = targetIndex + (insertAfter ? 1 : 0);
+            if (sourceIndex < destinationIndex) destinationIndex--;
+            if (sourceIndex == destinationIndex) return;
+
+            Readings.Move(sourceIndex, destinationIndex);
+
+            var deviceOrder = Readings.Select(reading => reading.DeviceKey).ToList();
+            foreach (var deviceKey in _controller.Config.DeviceOrder)
+            {
+                if (!deviceOrder.Contains(deviceKey, StringComparer.OrdinalIgnoreCase))
+                    deviceOrder.Add(deviceKey);
+            }
+            _controller.Config.DeviceOrder = deviceOrder;
+            _controller.Config.Save();
+        }
 
         private void Rename(ReadingVm? vm)
         {
@@ -68,8 +89,14 @@ namespace EarbudBatteryTray.Presentation.ViewModels
 
         public void ApplySnapshot(BatterySnapshot snap)
         {
+            var detailVisibility = Readings.ToDictionary(reading => reading.DeviceKey, reading => reading.ShowDetails);
+            var savedOrder = _controller.Config.DeviceOrder;
             Readings.Clear();
-            foreach (var r in snap.Readings)
+            foreach (var r in snap.Readings.OrderBy(reading =>
+                     {
+                         int index = savedOrder.FindIndex(key => string.Equals(key, reading.Name, StringComparison.OrdinalIgnoreCase));
+                         return index < 0 ? int.MaxValue : index;
+                     }))
             {
                 var hasCustomThreshold = _controller.Config.DeviceLowBatteryThresholds.TryGetValue(r.Name, out var deviceThreshold);
                 Readings.Add(new ReadingVm
@@ -82,6 +109,7 @@ namespace EarbudBatteryTray.Presentation.ViewModels
                     LowBatteryThreshold = hasCustomThreshold ? deviceThreshold : _controller.Config.LowBatteryThreshold,
                     DeviceThresholdText = hasCustomThreshold ? deviceThreshold.ToString() : "",
                     UsesCustomThreshold = hasCustomThreshold,
+                    ShowDetails = detailVisibility.TryGetValue(r.Name, out var showDetails) && showDetails,
                 });
             }
             EmptyHintVisibility = Readings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

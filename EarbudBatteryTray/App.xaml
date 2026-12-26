@@ -9,6 +9,21 @@
                 <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <DrawingImage x:Key="EarbudAppIcon">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="#243B64"
+                                         Geometry="M3,0 H13 C14.657,0 16,1.343 16,3 V13 C16,14.657 14.657,16 13,16 H3 C1.343,16 0,14.657 0,13 V3 C0,1.343 1.343,0 3,0 Z" />
+                        <GeometryDrawing Geometry="M3,8 C3,4.9 5.24,2.5 8,2.5 C10.76,2.5 13,4.9 13,8">
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#E8F1FF" Thickness="1.5" StartLineCap="Round" EndLineCap="Round" />
+                            </GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="#35C060" Geometry="M3,7 H5 V12 H3 C2.45,12 2,11.55 2,11 V8 C2,7.45 2.45,7 3,7 Z" />
+                        <GeometryDrawing Brush="#35C060" Geometry="M11,7 H13 C13.55,7 14,7.45 14,8 V11 C14,11.55 13.55,12 13,12 H11 Z" />
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

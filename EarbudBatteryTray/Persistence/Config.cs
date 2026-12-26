@@ -16,6 +16,7 @@ namespace EarbudBatteryTray.Persistence
         public int LowBatteryThreshold { get; set; } = 50;
         public bool LowBatteryNotification { get; set; } = true;
         public Dictionary<string, int> DeviceLowBatteryThresholds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<string> DeviceOrder { get; set; } = new();
 
         private static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EarbudBatteryTray");
         public static string ConfigPath => Path.Combine(Dir, "config.json");
